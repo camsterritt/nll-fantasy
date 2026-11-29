@@ -292,6 +292,28 @@ tr.cut td{border-bottom:2px dashed var(--accent)}
 .dr-k{font-size:11px;color:var(--muted);width:30px;flex:none;font-variant-numeric:tabular-nums}
 @media (max-width:1000px){.dr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.dr-grid{grid-template-columns:1fr}}
+.rc-wrap{max-width:860px;margin:0 auto}
+.rc-wrap a.btn{text-decoration:none;color:var(--ink)}
+.rc{padding:14px}
+.rc-title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.rc-title span{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.rc-title b{font-family:var(--f-display);font-size:24px;text-transform:uppercase;letter-spacing:.02em}
+.rc-title em{font-style:normal;font-size:12px;color:var(--accent);font-weight:700}
+.rc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rc-g{display:grid;grid-template-columns:1fr 1fr;gap:6px;border:1px solid var(--line);border-radius:10px;padding:6px}
+.rc-side{min-width:0}
+.rc-h{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.rc-team{font-size:11px;font-weight:800;padding:3px 7px;border-radius:6px;background:var(--surface2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.rc-s{font-family:var(--f-display);font-size:20px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rc-side.win .rc-s{color:var(--ink)}
+.rc-side.win .rc-s::after{content:" ✓";font-size:13px;color:var(--win)}
+.rc-p{display:flex;align-items:center;gap:4px;font-size:11px;line-height:1.55;min-width:0}
+.rc-pos{width:22px;flex:none;font-size:9px;font-weight:800;color:var(--muted)}
+.rc-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-p b{font-variant-numeric:tabular-nums;font-weight:700}
+.rc-top{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:12px}
+.rc-top .eyebrow{margin:0;width:100%}
+@media (max-width:640px){.rc-grid{grid-template-columns:1fr}}
 .pclock{font-family:var(--f-display);font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;padding:4px 12px;border-radius:8px;background:var(--band2);color:var(--band-ink);min-width:72px;text-align:center}
 .pclock.low{background:#DC2626;color:#fff;animation:pcpulse 1s ease-in-out infinite}
 @keyframes pcpulse{50%{opacity:.75}}
@@ -1514,7 +1536,7 @@ function render(){
   if(S.noDb){ m.innerHTML = window.__FB || location.hostname.endsWith('github.io') ? `<div class="card empty"><h3>Couldn’t reach the league</h3><p>Check your connection and refresh the page.</p></div>` : `<div class="card empty"><h3>Open the league in Claude</h3><p>Sign in to see standings, set your lineup and make moves. League data loads only for signed-in members.</p></div>`; return; }
   if(!S.ready.config || !S.ready.teams){ return; }
   if(!S.config){ m.innerHTML = vSetup(); return; }
-  const fn = {matchups:vMatchups, standings:vStandings, team:vTeam, players:vPlayers, draft:vDraft, activity:vActivity, rules:vRules, commish:vCommish}[S.view] || vMatchups;
+  const fn = {recap:vRecap, matchups:vMatchups, standings:vStandings, team:vTeam, players:vPlayers, draft:vDraft, activity:vActivity, rules:vRules, commish:vCommish}[S.view] || vMatchups;
   m.innerHTML = fn();
   if(S.view==='players') renderPlayerList();
   if(S.view==='draft'){ renderDraftList(); renderMockList(); }
@@ -1579,10 +1601,45 @@ function vMatchups(){
   }).join('');
   const m = ms[S.openMatch];
   return `<div class="stack">
-    <div class="row"><h2>${esc(weekName(w))}</h2><span class="pill ${st==='live'?'live':''}">${STATE_LABEL[st]}</span>${S.stats[w] ? `<span class="sub">Stats updated ${new Date(S.stats[w].updated||0).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span>`:''}</div>
+    <div class="row"><h2>${esc(weekName(w))}</h2><span class="pill ${st==='live'?'live':''}">${STATE_LABEL[st]}</span><a class="btn sm" href="#recap" style="margin-left:auto;order:9">Results recap</a>${S.stats[w] ? `<span class="sub">Stats updated ${new Date(S.stats[w].updated||0).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span>`:''}</div>
     <div class="mugrid">${cards}</div>
     ${boxScore(m, w)}
   </div>`;
+}
+/* ---- condensed weekly results, sized for a screenshot or a copy-paste into the group chat ---- */
+function recapWeek(){ if(S.recapW) return S.recapW; const ws = Object.keys(S.stats).map(Number).filter(w => matches(w).length).sort((a,b)=>a-b); return ws.length ? ws[ws.length-1] : cfg().currentWeek; }
+function recapData(w){
+  const ms = matches(w), all = [];
+  const games = ms.map(m => { const side = t => { const L = lineupFor(t, w), ps = [...L.F.map(p=>[p,'F']), ...L.DT.map(p=>[p,'DT']), ...L.G.map(p=>[p,'G'])].map(([p,k]) => ({p, k, v:p ? pts(p, w) : null}));
+      ps.forEach(x => { if(x.p && x.v != null) all.push(Object.assign({t}, x)); }); return {t, s:score(t, w), ps}; };
+    return {a:side(m.a), b:side(m.b)}; });
+  all.sort((x,y) => y.v - x.v);
+  return {games, top: all.slice(0, 5)};
+}
+function vRecap(){
+  const w = recapWeek(), st = weekState(w), R = recapData(w), maxW = maxWeek();
+  const chip = t => { const c = teamCol(t); return `<span class="rc-team"${c ? ` style="background:${c[0]};color:${c[1]}"` : ''}>${esc(tName(t))}</span>`; };
+  const side = (x, win) => `<div class="rc-side${win ? ' win' : ''}"><div class="rc-h">${chip(x.t)}<b class="rc-s">${fmt(x.s)}</b></div>
+    <div class="rc-ps">${x.ps.map(y => y.p ? `<div class="rc-p"><span class="rc-pos">${posLab(pl(y.p).pos)}</span><span class="rc-n">${esc(pl(y.p).n)}</span><b>${y.v == null ? '–' : fmt(y.v)}</b></div>` : `<div class="rc-p dim"><span class="rc-pos">${({F:'F',DT:'D/T',G:'G'})[y.k]}</span><span class="rc-n">Empty</span><b>–</b></div>`).join('')}</div></div>`;
+  return `<div class="stack rc-wrap">
+    <div class="row no-shot"><a class="btn sm ghost" href="#matchups">‹ Matchups</a><span class="spacer"></span>
+      <button class="btn sm ghost" data-act="recapW" data-d="-1" ${w<=1?'disabled':''}>‹</button><b>${esc(weekName(w))}</b><button class="btn sm ghost" data-act="recapW" data-d="1" ${w>=maxW?'disabled':''}>›</button>
+      <button class="btn sm primary" data-act="recapCopy">Copy as text</button></div>
+    <div class="rc card" id="recapCard">
+      <div class="rc-title"><span>${esc(cfg().name)}</span><b>${esc(weekName(w))} ${st === 'final' ? 'final' : 'results'}</b>${st !== 'final' ? `<em>${esc(STATE_LABEL[st])}</em>` : ''}</div>
+      <div class="rc-grid">${R.games.map(g => `<div class="rc-g">${side(g.a, g.a.s > g.b.s)}${side(g.b, g.b.s > g.a.s)}</div>`).join('')}</div>
+      ${R.top.length ? `<div class="rc-top"><span class="eyebrow">Top performers</span>${R.top.map((x,i) => `<span class="rc-tp"><b>${i+1}.</b> ${esc(pl(x.p).n)} <span class="dim">(${esc(tName(x.t))})</span> <b>${fmt(x.v)}</b></span>`).join('')}</div>` : ''}
+    </div>
+    <p class="sub no-shot" style="margin:0">Screenshot the card above, or tap <b>Copy as text</b> and paste it into the chat.</p></div>`;
+}
+function recapText(w){
+  const R = recapData(w), st = weekState(w), lines = [`🥍 ${cfg().name} — ${weekName(w)} ${st === 'final' ? 'final' : 'results (' + STATE_LABEL[st].toLowerCase() + ')'}`, ''];
+  for(const g of R.games){ const [hi, lo] = g.a.s >= g.b.s ? [g.a, g.b] : [g.b, g.a];
+    const best = x => { const y = [...x.ps].filter(z => z.p && z.v != null).sort((p,q) => q.v - p.v)[0]; return y ? `${pl(y.p).n} ${fmt(y.v)}` : ''; };
+    lines.push(`${tName(hi.t)} ${fmt(hi.s)} ${hi.s === lo.s ? 'tied' : 'def.'} ${tName(lo.t)} ${fmt(lo.s)}`);
+    const b1 = best(hi), b2 = best(lo); if(b1 || b2) lines.push(`   ⭐ ${[b1, b2].filter(Boolean).join(' · ')}`); }
+  if(R.top.length){ lines.push('', 'Top performers:'); R.top.forEach((x,i) => lines.push(`${i+1}. ${pl(x.p).n} (${tName(x.t)}) ${fmt(x.v)}`)); }
+  return lines.join('\n');
 }
 function boxScore(m, w){
   const A = lineupFor(m.a,w), B = lineupFor(m.b,w);
@@ -3100,6 +3157,10 @@ document.addEventListener('click', async e => {
       }, `You manage ${tName(b.dataset.t)}`); break;
     case 'pick': if(S.confirm==='pick:'+b.dataset.p){ S.confirm=null; await draftPick(b.dataset.p); } else { S.confirm='pick:'+b.dataset.p; renderDraftList(); } break;
     case 'undoPick': await undoPick(); break;
+    case 'recapW': S.recapW = Math.max(1, Math.min(maxWeek(), recapWeek() + (+b.dataset.d))); render(); break;
+    case 'recapCopy': { const t = recapText(recapWeek()); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch(e){}
+      if(!ok){ const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch(e){} ta.remove(); }
+      toast(ok ? 'Copied: paste it into the group chat' : 'Couldn’t copy on this device. Take a screenshot instead.', !ok); break; }
     case 'rebuildPreview': await rebuildPreview(); break;
     case 'tagPlayer': { const name = ($('#tagQ')?.value || '').trim(), kind = $('#tagKind')?.value || '';
       const pid = Object.keys(S.players).find(p => keyOf(pl(p).n) === keyOf(name)); if(!pid){ toast('No player by that name in the pool.', true); break; }
@@ -3294,7 +3355,7 @@ document.addEventListener('keydown', e => { if(e.key==='Escape' && !$('#overlay'
 
 function route(){
   const h = (location.hash||'').slice(1);
-  S.view = VIEWS.some(([k])=>k===h) ? h : (S.draft && S.draft.status !== 'done' ? 'draft' : 'team');
+  S.view = VIEWS.some(([k])=>k===h) || h === 'recap' ? h : (S.draft && S.draft.status !== 'done' ? 'draft' : 'team');
   S.confirm = null; S.teamMenu = false; if(S.view === 'team') S.selTeam = null; window.scrollTo(0,0); render();
 }
 window.addEventListener('hashchange', route);
