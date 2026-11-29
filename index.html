@@ -1903,7 +1903,7 @@ function filteredPlayers(q, pos, st, sort){
     if(k && !keyOf(P.n).includes(k) && keyOf(P.t)!==k) return false;
     return true;
   });
-  const by = {gp:p=>-(S.season[p]?.gp||0), proj:p=>-(projOf(p)??-99), season:p=>-sTot(p), avg:p=>-sAvg(p), week:p=>-(pts(p,S.week)||0), last:p=>-(S.last?.[p]?.pts ?? -99), name:()=>0, rank:p=>S.players[p].rk||9999};
+  const by = {gp:p=>-(S.season[p]?.gp||0), proj:p=>-(projOf(p)??-99), season:p=>-sTot(p), avg:p=>-(S.season[p]?.gp ? sAvg(p) : (projOf(p) ?? -99)), week:p=>-(pts(p,S.week)||0), last:p=>-(S.last?.[p]?.pts ?? -99), name:()=>0, rank:p=>S.players[p].rk||9999};
   if(sort === 'name'){ list.sort((a,b) => S.players[a].n.localeCompare(S.players[b].n)); return list; }
   const f = by[sort] || by.season;
   list.sort((a,b)=> f(a)-f(b) || (S.players[a].rk||9999)-(S.players[b].rk||9999) || S.players[a].n.localeCompare(S.players[b].n));
@@ -1917,7 +1917,7 @@ function renderPlayerList(){
   // players without an NLL team stay in the pool (projections kept for if they sign) but aren't listed, unless a fantasy team has one
   const list = filteredPlayers(S.q, S.posF, S.stF, sort).filter(p => (S.posF !== 'all' || posKey(pl(p).pos) !== 'G') && (pl(p).t || own[p]));
   if(S.sortFlip){ // lowest first, but players with nothing to sort on stay at the bottom
-    const has = {avg:p=>S.season[p], gp:p=>S.season[p], last:p=>S.last?.[p], proj:p=>projOf(p)!=null, name:()=>true}[sort] || (()=>true);
+    const has = {avg:p=>S.season[p]?.gp || projOf(p)!=null, gp:p=>S.season[p], last:p=>S.last?.[p], proj:p=>projOf(p)!=null, name:()=>true}[sort] || (()=>true);
     const a = list.filter(p => has(p)), b = list.filter(p => !has(p)); list.length = 0; list.push(...a.reverse(), ...b);
   }
   const sh = (k, label, cls='', tip='') => `<th class="${cls} sortable${sort===k?' on':''}" data-act="psortH" data-k="${k}"${tip?` title="${tip}"`:''} aria-sort="${sort===k ? ((k==='name') !== !!S.sortFlip ? 'ascending' : 'descending') : 'none'}">${label}${sort===k ? `<i class="sarr">${(k==='name') !== !!S.sortFlip ? '▲' : '▼'}</i>` : ''}</th>`;
