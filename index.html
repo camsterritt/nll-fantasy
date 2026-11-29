@@ -309,8 +309,8 @@ tr.cut td{border-bottom:2px dashed var(--accent)}
 .rc-nm b{font-family:var(--f-display);font-size:13px;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rc-nm small{font-size:10px;font-weight:600;opacity:.8}
 .rc-t span{font-family:var(--f-display);font-size:22px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-.rc-t.lose{filter:saturate(.25);opacity:.55}
-.rc-g.aw .rc-box td:nth-child(4),.rc-g.aw .rc-box td:nth-child(5),.rc-g.bw .rc-box td:nth-child(1),.rc-g.bw .rc-box td:nth-child(2){opacity:.55}
+.rc-t.lose{filter:saturate(.7);opacity:.8}
+.rc-g.aw .rc-box td:nth-child(4),.rc-g.aw .rc-box td:nth-child(5),.rc-g.bw .rc-box td:nth-child(1),.rc-g.bw .rc-box td:nth-child(2){opacity:.78}
 .rc-box{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11.5px}
 .rc-box td{padding:3px 4px;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rc-box .rc-pt{width:30px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -1256,7 +1256,7 @@ const S = {
 let db = null, user = null, memo = {};
 const $ = s => document.querySelector(s);
 const cfg = () => mergeCfg(S.config);
-const VIEWS = [['team','My team'],['matchups','Matchups'],['standings','Standings'],['players','Players'],['draft','Draft'],['activity','Activity'],['rules','Rules'],['commish','Commissioner']];
+const VIEWS = [['team','My team'],['matchups','Matchups'],['recap','Results'],['standings','Standings'],['players','Players'],['draft','Draft'],['activity','Activity'],['rules','Rules'],['commish','Commissioner']];
 
 function teamIds(){ return Object.keys(S.teams).sort((a,b)=>((S.teams[a].order??99)-(S.teams[b].order??99)) || String(S.teams[a].name).localeCompare(S.teams[b].name)); }
 function tName(id){ return S.teams[id]?.name || '—'; }
@@ -1613,7 +1613,7 @@ function vMatchups(){
   }).join('');
   const m = ms[S.openMatch];
   return `<div class="stack">
-    <div class="row"><h2>${esc(weekName(w))}</h2><span class="pill ${st==='live'?'live':''}">${STATE_LABEL[st]}</span><a class="btn sm" href="#recap" style="margin-left:auto;order:9">Results recap</a>${S.stats[w] ? `<span class="sub">Stats updated ${new Date(S.stats[w].updated||0).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span>`:''}</div>
+    <div class="row"><h2>${esc(weekName(w))}</h2><span class="pill ${st==='live'?'live':''}">${STATE_LABEL[st]}</span>${S.stats[w] ? `<span class="sub">Stats updated ${new Date(S.stats[w].updated||0).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span>`:''}</div>
     <div class="mugrid">${cards}</div>
     ${boxScore(m, w)}
   </div>`;
@@ -1639,7 +1639,7 @@ function vRecap(){
     return `<div class="rc-g${aw ? ' aw' : bw ? ' bw' : ''}"><div class="rc-top2">${head(A.t, A.s, bw ? ' lose' : '')}${head(B.t, B.s, ' r' + (aw ? ' lose' : ''))}</div>
       <table class="rc-box"><tbody>${rows}</tbody></table></div>`; };
   return `<div class="stack rc-wrap">
-    <div class="row no-shot"><a class="btn sm ghost" href="#matchups">‹ Matchups</a><span class="spacer"></span>
+    <div class="row no-shot"><h2 style="margin:0">Results</h2><span class="spacer"></span>
       <button class="btn sm ghost" data-act="recapW" data-d="-1" ${w<=1?'disabled':''}>‹</button><b>${esc(weekName(w))}</b><button class="btn sm ghost" data-act="recapW" data-d="1" ${w>=maxW?'disabled':''}>›</button>
       <button class="btn sm primary" data-act="recapCopy">Copy as text</button></div>
     <div class="rc card" id="recapCard">
