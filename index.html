@@ -1647,7 +1647,7 @@ function vRecap(){
       <div class="rc-grid">${R.games.map(game).join('')}</div>
       ${R.top.length ? `<div class="rc-top"><span class="eyebrow">Top performers</span>${R.top.map((x,i) => `<span class="rc-tp"><b>${i+1}.</b> ${esc(pl(x.p).n)}${teamBadge(pl(x.p).t)} <span class="dim">(${esc(tName(x.t))})</span> <b>${fmt(x.v)}</b></span>`).join('')}</div>` : ''}
     </div>
-    <p class="sub no-shot" style="margin:0">Screenshot the card above, or tap <b>Copy as text</b> and paste it into the chat.</p></div>`;
+    </div>`;
 }
 function recapText(w){
   const R = recapData(w), st = weekState(w), lines = [`🥍 ${cfg().name} — ${weekName(w)} ${st === 'final' ? 'final' : 'results (' + STATE_LABEL[st].toLowerCase() + ')'}`, ''];
