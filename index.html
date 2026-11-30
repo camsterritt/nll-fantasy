@@ -1514,6 +1514,7 @@ const isSubmitted = (tid, w) => !!S.lineups[tid+'_w'+w]?.submitted;
 /* My team can look ahead: S.planW is a future week the manager is planning (never earlier than the current week) */
 const teamW = () => S.planW && S.planW > S.week ? Math.min(S.planW, maxWeek()) : S.week;
 async function submitLineup(on){
+  if(teamW() > S.week) return toast('You can submit this lineup when its week comes.', true);
   const tid = S.selTeam, w = teamW(), l = clone(lineupFor(tid, w));
   await run(() => db.doc(`lineups/${tid}_w${w}`).set({team:tid, week:w, F:l.F, DT:l.DT, G:l.G, by:S.me||null, ts:Date.now(), submitted:on, subTs: on ? Date.now() : null}), on ? 'Lineup submitted' : 'Lineup unlocked for changes');
 }
@@ -1732,7 +1733,7 @@ function vTeam(){
   const editable = (mine || isCommish()) && canWrite();
   const submitted = isSubmitted(tid, w);
   const lineupEditable = editable && (weekState(w)==='open' || weekState(w)==='upcoming') && !submitted;
-  const canSubmit = editable && (weekState(w)==='open' || weekState(w)==='upcoming');
+  const canSubmit = editable && !planning && (weekState(w)==='open' || weekState(w)==='upcoming');   // future weeks can be planned but not submitted
   const st = standings(), r = st.find(x=>x.id===tid) || {w:0,l:0,t:0,pf:0}, place = st.findIndex(x=>x.id===tid) + 1;
   const m = matches(w).find(x => x.a===tid || x.b===tid), opp = m ? (m.a===tid ? m.b : m.a) : null;
   const my = score(tid, w), their = opp ? score(opp, w) : null;
