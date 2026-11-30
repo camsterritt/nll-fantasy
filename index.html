@@ -332,6 +332,26 @@ tr.cut td{border-bottom:2px dashed var(--accent)}
 .wkstep .sub{min-width:58px;text-align:center}
 .lu-fill.plan{background:#FEF3C7;color:#92400E}
 .card.plan{box-shadow:0 0 0 2px #F59E0B}
+.wk2{border-collapse:separate;border-spacing:0;width:100%}
+.wk2 th{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:8px 3px;text-align:center;white-space:nowrap}
+.wk2 td{padding:3px;text-align:center;border-top:1px solid var(--line)}
+.wk2 .wk-tm{text-align:left;padding:6px 10px;position:sticky;left:0;background:var(--surface);z-index:1;min-width:130px;width:1%;white-space:nowrap}
+.wk2 th.wk-tm{background:var(--surface2)}
+.wk-team{display:inline-block;font-weight:800;font-size:12px;padding:3px 8px;border-radius:6px;background:var(--tb,var(--surface2));color:var(--tf,var(--ink));max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.wk2 .wk-tm small{display:block;font-size:10px;color:var(--muted);margin-top:2px;padding-left:2px}
+.wk-c{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:86px;height:46px;box-sizing:border-box;padding:0 5px;border-radius:8px;line-height:1.05;border:2px solid transparent;vertical-align:middle}
+.wk-c b{font-family:var(--f-display);font-size:18px;font-variant-numeric:tabular-nums}
+.wk-c small{font-size:9px;font-weight:700;white-space:nowrap;opacity:.8;max-width:78px;overflow:hidden;text-overflow:ellipsis}
+.wk-c.W{background:var(--win-soft);color:var(--win)}
+.wk-c.L{background:var(--loss-soft);color:var(--loss)}
+.wk-c.T{background:var(--surface2);color:var(--ink)}
+.wk-c.bye{color:var(--muted);font-size:11px}
+.wk-c.top{border-color:#E0B43A}
+.wk2 .wk-sum{font-variant-numeric:tabular-nums;font-size:13px;padding:0 10px;color:var(--muted)}
+.wk2 td.wk-sum b{font-family:var(--f-display);font-size:18px;color:var(--ink)}
+.wk-leg{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 12px;border-top:1px solid var(--line);font-size:11px;align-items:center}
+.wk-leg span{display:inline-flex;align-items:center;gap:6px}
+.wk-leg i.wk-c{min-width:14px;width:14px;height:14px;padding:0;border-radius:4px;border-width:2px}
 .pclock{font-family:var(--f-display);font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;padding:4px 12px;border-radius:8px;background:var(--band2);color:var(--band-ink);min-width:72px;text-align:center}
 .pclock.low{background:#DC2626;color:#fff;animation:pcpulse 1s ease-in-out infinite}
 @keyframes pcpulse{50%{opacity:.75}}
@@ -1694,18 +1714,24 @@ function vStandings(){
   let grid = '';
   if(last >= 1){
     const ws = Array.from({length:last},(_,i)=>i+1);
-    grid = `<div class="card flush"><div class="tbl"><table class="wk"><thead><tr><th>Team</th>${ws.map(w=>`<th>${w}</th>`).join('')}</tr></thead><tbody>${
-      teamIds().map(t => `<tr><td class="${tc(t).trim()}"${tcs(t)}>${esc(tName(t))}</td>${ws.map(w => {
-        const m = matches(w).find(x=>x.a===t||x.b===t); if(!m) return '<td class="dim">–</td>';
-        const o = m.a===t?m.b:m.a, s=score(t,w), os=score(o,w), r = s>os?'W':s<os?'L':'T';
-        return `<td class="${r}" title="vs ${esc(tName(o))}: ${fmt(s)}–${fmt(os)}">${Math.round(s)}</td>`;
-      }).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+    const hi = {}; for(const w of ws){ let b = null; for(const m of matches(w)) for(const t of [m.a, m.b]){ const v = score(t, w); if(b == null || v > b) b = v; } hi[w] = b; }
+    const short = t => { const n = tName(t).replace(/^the\s+/i,''); return n.length <= 9 ? n : n.split(/\s+/)[0].slice(0, 9); };
+    const order = list.map(r => r.id);
+    grid = `<div class="card flush wkc"><div class="tbl"><table class="wk2"><thead><tr><th class="wk-tm">Team</th>${ws.map(w=>`<th>Wk ${w}</th>`).join('')}<th class="wk-sum">PF</th><th class="wk-sum">Avg</th></tr></thead><tbody>${
+      order.map(t => { const c = teamCol(t); let tot = 0, n = 0;
+        const cells = ws.map(w => {
+          const m = matches(w).find(x=>x.a===t||x.b===t); if(!m) return '<td><span class="wk-c bye">bye</span></td>';
+          const o = m.a===t?m.b:m.a, sc=score(t,w), os=score(o,w), r = sc>os?'W':sc<os?'L':'T'; tot += sc; n++;
+          return `<td><span class="wk-c ${r}${sc === hi[w] ? ' top' : ''}" title="${esc(weekName(w))}: ${r === 'W' ? 'beat' : r === 'L' ? 'lost to' : 'tied'} ${esc(tName(o))}, ${fmt(sc)}–${fmt(os)}${sc === hi[w] ? ' · top score of the week' : ''}"><b>${Math.round(sc)}</b><small>${r} · ${esc(short(o))}</small></span></td>`;
+        }).join('');
+        return `<tr><td class="wk-tm"><span class="wk-team"${c ? ` style="--tb:${c[0]};--tf:${c[1]}"` : ''}>${esc(tName(t))}</span><small>${esc(recStr(t) || '0-0')}</small></td>${cells}<td class="wk-sum"><b>${Math.round(tot)}</b></td><td class="wk-sum">${n ? fmt(Math.round(tot/n*10)/10) : '–'}</td></tr>`; }).join('')}</tbody></table></div>
+      <div class="wk-leg"><span><i class="wk-c W"></i>Win</span><span><i class="wk-c L"></i>Loss</span><span><i class="wk-c top"></i>Top score of the week</span><span class="dim">Hover a score for the full result</span></div></div>`;
   }
   return `<div class="stack">
     <div class="row"><h2>Standings</h2><span class="sub">Top ${c.playoffTeams} make the playoffs · ${last} of ${c.regWeeks} weeks final</span></div>
     ${raftersHtml()}
     <div class="card flush"><div class="tbl"><table><thead><tr><th>#</th><th>Team</th><th class="r">W</th><th class="r">L</th><th class="r">T</th><th class="r">Pct</th><th class="r">PF</th><th class="r hide-sm">PA</th><th class="r hide-sm">Strk</th></tr></thead><tbody>${rows}</tbody></table></div></div>
-    ${grid ? `<h3>Weekly scores</h3>${grid}<p class="sub">Green is a win. Hover a score to see the opponent.</p>` : ''}
+    ${grid ? `<h3>Weekly scores</h3>${grid}` : ''}
   </div>`;
 }
 /* ---- past champions: banners in the rafters ---- */
