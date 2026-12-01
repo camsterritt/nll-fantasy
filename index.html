@@ -1426,7 +1426,8 @@ const CLEANUP = [
   {"id":"roc-2026-11-25b","note":"Drew Hutchison 18 PPG while Rylan Hartley is on IR","projWhile":{"drew-hutchison":{"v":18,"inj":"rylan-hartley"}}},
   {"id":"nll-2026-11-26","note":"NLL moves Nov 26 (Bandits, Roughnecks, Mammoth)","team":{"mike-mccannell":"BUF","arrow-booth":"BUF","owen-rice":"BUF","zach-moen":"CGY","jake-darlison":"COL","axel-sanderson":"COL","adam-jay":"COL"},"practice":["mike-mccannell","arrow-booth","owen-rice","zach-moen","jake-darlison","axel-sanderson"],"clearTags":["adam-jay"]},
   {"id":"nll-2026-11-27","note":"NLL moves Nov 27 (Bandits, Desert Dogs, FireWolves)","team":{"evan-constantopoulos":"BUF","nathan-grenon":"BUF","arrow-booth":"BUF","caleb-khan":"LV","nathan-pouliot":"LV","brandon-goodwin":"LV","tyrell-hamer-jackson":"LV","zachary-young":"LV","matt-spanger":"OSH"},"practice":["evan-constantopoulos","nathan-grenon","caleb-khan","nathan-pouliot","matt-spanger"],"holdout":["zachary-young"],"clearTags":["arrow-booth","brandon-goodwin","tyrell-hamer-jackson"]},
-  {"id":"nll-2026-11-28","note":"NLL moves Nov 28 (Swarm, Thunderbirds)","team":{"ben-trumble":"GA","wake-riat-bowhunter":"HFX"},"suspended":["ben-trumble"],"ir":["wake-riat-bowhunter"]}
+  {"id":"nll-2026-11-28","note":"NLL moves Nov 28 (Swarm, Thunderbirds)","team":{"ben-trumble":"GA","wake-riat-bowhunter":"HFX"},"suspended":["ben-trumble"],"ir":["wake-riat-bowhunter"]},
+  {"id":"nll-2026-12-01","note":"NLL moves Dec 1 (Swarm)","team":{"ben-trumble":"GA","jack-travassos":"GA"},"practice":["jack-travassos"],"clearTags":["ben-trumble"]}
 ];
 async function runCleanup(){
   if(S.cleanupRan || !isCommish() || !S.config || !db || !Object.keys(S.players).length) return;
